@@ -1,6 +1,6 @@
 # Nano Banana Experiments
 
-Exploring Google's Gemini 2.5 Flash Image (nano-banana) model - a state-of-the-art autoregressive image generation and editing model.
+Exploring Google's Nano Banana family of Gemini image generation and editing models, from the fastest/cheapest (Nano Banana 2 Lite) up to the most capable (Nano Banana Pro).
 
 ## Features
 
@@ -37,6 +37,8 @@ pip install -e .
 nano-banana generate "a raccoon holding a sign that says I love trash"
 ```
 
+This uses the default model, Nano Banana 2 Lite (`--model lite`) - the fastest and cheapest option.
+
 ### Generate with Model 3 (higher resolution, text rendering):
 
 ```bash
@@ -47,6 +49,12 @@ nano-banana generate "create a menu for a coffee shop" --model 3 --resolution 2K
 
 ```bash
 nano-banana generate "a cozy reading nook illustration" --model 3.1 --resolution 1K
+```
+
+### Generate with Model 2 (the original Nano Banana):
+
+```bash
+nano-banana generate "a raccoon holding a sign" --model 2
 ```
 
 ### Edit an existing image:
@@ -152,7 +160,14 @@ Get your free API key from [Google AI Studio](https://aistudio.google.com/)
 > Model IDs updated to the GA (non-preview) releases as of 2026. The older
 > `-preview` IDs are deprecated.
 
-### Model 2 (default): `gemini-2.5-flash-image`
+### Model Lite (default): `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite, released Jun 2026)
+- **Fastest and cheapest**: ~4 second generation time, ~2.7x faster than Model 3.1
+- **Resolution**: 1K only
+- **Capabilities**: text-to-image, image editing, multi-image composition, reliable prompt adherence, character consistency, legible in-image text
+- **Pricing**: $0.0336 per image (standard), $0.0168 per image (batch API)
+- **Use it for**: high-volume, near-real-time, or exploratory generation where speed and cost matter more than maximum quality
+
+### Model 2: `gemini-2.5-flash-image`
 - **Type**: Autoregressive (not diffusion-based)
 - **Tokens per image**: 1,290
 - **Key advantage**: Exceptional prompt adherence and editing capabilities

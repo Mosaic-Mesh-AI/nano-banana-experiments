@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI tool for Gemini 2.5 Flash Image (nano-banana) model."""
+"""CLI tool for Google's Nano Banana family of Gemini image models."""
 
 import os
 import json
@@ -61,7 +61,7 @@ def log_generation(prompt, output_path, model, resolution, image_path=None, refe
 @click.group()
 @click.version_option()
 def main():
-    """Nano Banana CLI - Explore Google's Gemini 2.5 Flash Image model."""
+    """Nano Banana CLI - Explore Google's Nano Banana family of Gemini image models."""
     pass
 
 
@@ -70,8 +70,8 @@ def main():
 @click.option('--image', '-i', type=click.Path(exists=True), help='Input image for editing/composition')
 @click.option('--reference', '-r', multiple=True, type=click.Path(exists=True), help='Reference images for consistency (can be used multiple times)')
 @click.option('--output', '-o', default=None, help='Output filename (default: auto-generated with timestamp in output/)')
-@click.option('--model', '-m', type=click.Choice(['2', '3', '3.1'], case_sensitive=False), default='2', help='Model: 2 (Gemini 2.5 Flash Image), 3.1 (Gemini 3.1 Flash Image), or 3 (Gemini 3 Pro Image)')
-@click.option('--resolution', type=click.Choice(['1K', '2K', '4K'], case_sensitive=False), default='1K', help='Output resolution (only for model 3)')
+@click.option('--model', '-m', type=click.Choice(['lite', '2', '3', '3.1'], case_sensitive=False), default='lite', help='Model: lite (Gemini 3.1 Flash-Lite Image, fastest/cheapest), 2 (Gemini 2.5 Flash Image), 3.1 (Gemini 3.1 Flash Image), or 3 (Gemini 3 Pro Image)')
+@click.option('--resolution', type=click.Choice(['1K', '2K', '4K'], case_sensitive=False), default='1K', help='Output resolution (only for model 3; model lite always outputs 1K)')
 @click.option('--quality', '-q', type=int, default=85, help='JPEG quality (1-100, default: 85, only applies to JPEG output)')
 def generate(prompt, image, reference, output, model, resolution, quality):
     """Generate or edit an image based on a text prompt.
@@ -82,6 +82,7 @@ def generate(prompt, image, reference, output, model, resolution, quality):
         nano-banana generate "create a menu for a coffee shop" --model 3 --resolution 2K
         nano-banana generate "person in different scene" -r reference1.jpg -r reference2.jpg --model 3
         nano-banana generate "blog header image" --output ~/Projects/blog/assets/header.jpg --quality 90
+        nano-banana generate "quick thumbnail concept" --model lite
     """
     api_key = os.getenv('GEMINI_API_KEY')
     if not api_key:
@@ -97,6 +98,11 @@ def generate(prompt, image, reference, output, model, resolution, quality):
         elif model == '3.1':
             model_name = "gemini-3.1-flash-image"
             click.echo(f"Using Gemini 3.1 Flash Image / Nano Banana 2 (resolution: {resolution})")
+        elif model == 'lite':
+            model_name = "gemini-3.1-flash-lite-image"
+            if resolution != '1K':
+                click.echo("Warning: Resolution option ignored for model lite (always outputs 1K)")
+            click.echo("Using Gemini 3.1 Flash-Lite Image / Nano Banana 2 Lite (resolution: 1K)")
         else:
             model_name = "gemini-2.5-flash-image"
             if resolution != '1K':
@@ -153,9 +159,9 @@ def generate(prompt, image, reference, output, model, resolution, quality):
 
         click.echo(f"Generating image with prompt: {prompt}")
 
-        # Prepare generation config for model 3 / 3.1
+        # Prepare generation config for model 3 / 3.1 / lite
         config = {}
-        if model in ('3', '3.1'):
+        if model in ('3', '3.1', 'lite'):
             # Map resolution to generation config
             resolution_map = {
                 '1K': {'response_modalities': ['IMAGE']},
@@ -258,8 +264,8 @@ def generate(prompt, image, reference, output, model, resolution, quality):
                 click.echo(f"Input tokens: {usage.prompt_token_count:,}")
 
                 # Calculate input cost based on model
-                if model in ('3', '3.1'):
-                    # Model 3 / 3.1: ~$0.0011 per input image
+                if model in ('3', '3.1', 'lite'):
+                    # Model 3 / 3.1 / lite: ~$0.0011 per input image
                     num_input_images = len(reference) + (1 if image else 0)
                     input_cost = num_input_images * 0.0011
                     if num_input_images > 0:
@@ -284,6 +290,10 @@ def generate(prompt, image, reference, output, model, resolution, quality):
                     flash31_pricing = {'0.5K': 0.045, '1K': 0.067, '2K': 0.101, '4K': 0.151}
                     output_cost = flash31_pricing.get(resolution, 0.067) * num_images
                     click.echo(f"Output cost: ${output_cost:.6f} ({num_images} image @ {resolution})")
+                elif model == 'lite':
+                    # Gemini 3.1 Flash-Lite Image: $0.0336 per image (1K only)
+                    output_cost = 0.0336 * num_images
+                    click.echo(f"Output cost: ${output_cost:.6f} ({num_images} image @ 1K)")
                 else:
                     # Gemini 2.5 Flash Image: $0.039 per image (1290 tokens)
                     output_cost = 0.039 * num_images
@@ -320,6 +330,19 @@ def info():
     """Display information about nano-banana capabilities."""
     info_text = """
 Nano Banana Models:
+
+═══════════════════════════════════════════════════════════════════════════
+MODEL LITE (default): Gemini 3.1 Flash-Lite Image (gemini-3.1-flash-lite-image)
+═══════════════════════════════════════════════════════════════════════════
+
+⚡ FASTEST & CHEAPEST (released Jun 2026):
+   - ~4 second generation time, ~2.7x faster than Model 3.1
+   - Text-to-image, image editing, and multi-image composition
+   - Reliable prompt adherence, character consistency, legible text
+   - Resolution: 1K only
+
+💰 PRICING:
+   - Output: $0.0336 per image (1K), $0.0168 per image (batch API)
 
 ═══════════════════════════════════════════════════════════════════════════
 MODEL 2: Gemini 2.5 Flash Image (gemini-2.5-flash-image)

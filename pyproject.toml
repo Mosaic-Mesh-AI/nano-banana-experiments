@@ -1,7 +1,7 @@
 [project]
 name = "nano-banana-cli"
 version = "0.1.0"
-description = "CLI tool for exploring Google's Gemini 2.5 Flash Image (nano-banana) model"
+description = "CLI tool for exploring Google's Nano Banana family of Gemini image models"
 requires-python = ">=3.10"
 dependencies = [
     "google-genai>=1.0.0",
