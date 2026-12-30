@@ -1,6 +1,6 @@
 # Nano Banana Experiments
 
-Exploring Google's Nano Banana family of Gemini image generation and editing models, from the fastest/cheapest (Nano Banana 2 Lite) up to the most capable (Nano Banana Pro).
+Exploring Google's Nano Banana family of Gemini image generation and editing models, from the fastest and cheapest (Nano Banana 2 Lite) to the newest (Nano Banana 3).
 
 ## Features
 
@@ -8,9 +8,12 @@ Exploring Google's Nano Banana family of Gemini image generation and editing mod
 - Edit existing images with natural language instructions
 - Character consistency across multiple generations
 - Image composition and merging
+- Transparent backgrounds and layer splitting (Nano Banana 3)
 - Multimodal reasoning capabilities
 
 ## Setup
+
+Requires Python 3.11 or later.
 
 1. Clone the repository
 2. Copy `.env.example` to `.env` and add your Gemini API key
@@ -37,24 +40,27 @@ pip install -e .
 nano-banana generate "a raccoon holding a sign that says I love trash"
 ```
 
-This uses the default model, Nano Banana 2 Lite (`--model lite`) - the fastest and cheapest option.
+This uses the default model, Nano Banana 3 (`--model nb3`), at 1K.
 
-### Generate with Model 3 (higher resolution, text rendering):
+### Choose the size and shape:
 
 ```bash
-nano-banana generate "create a menu for a coffee shop" --model 3 --resolution 2K
+nano-banana generate "create a menu for a coffee shop" --resolution 2K --aspect-ratio 3:4
 ```
 
-### Generate with Model 3.1 (Nano Banana 2, quality/cost balance):
+If the model doesn't support a setting, the command stops with an error before calling the API.
+
+### Spend less on simple images:
 
 ```bash
-nano-banana generate "a cozy reading nook illustration" --model 3.1 --resolution 1K
+nano-banana generate "a cozy reading nook illustration" --thinking minimal
+nano-banana generate "quick thumbnail concept" --model lite
 ```
 
-### Generate with Model 2 (the original Nano Banana):
+### Get a transparent background (Nano Banana 3, PNG only):
 
 ```bash
-nano-banana generate "a raccoon holding a sign" --model 2
+nano-banana generate "a simple banana logo" --transparent -o logo.png
 ```
 
 ### Edit an existing image:
@@ -63,22 +69,30 @@ nano-banana generate "a raccoon holding a sign" --model 2
 nano-banana generate "add a strawberry to the left eye" -i input.png -o output.png
 ```
 
-### Use reference images for character consistency (Model 3):
+### Split an image into layers (Nano Banana 3):
 
 ```bash
-nano-banana generate "person in different scene" -r reference1.jpg -r reference2.jpg --model 3
+nano-banana generate "decompose the layers in this image" -i poster.png -o layer.png
+```
+
+When the model returns several images, they're saved as `layer_1.png`, `layer_2.png` and so on. Each one adds to the cost.
+
+### Use reference images for character consistency:
+
+```bash
+nano-banana generate "person in different scene" -r reference1.jpg -r reference2.jpg
 ```
 
 ### Generate JPEG output with custom path:
 
 ```bash
-nano-banana generate "blog header image" --output ~/Projects/blog/assets/header.jpg --model 3 --resolution 2K
+nano-banana generate "blog header image" --output ~/Projects/blog/assets/header.jpg --aspect-ratio 16:9 --resolution 2K
 ```
 
 ### Control JPEG quality (1-100, default: 85):
 
 ```bash
-nano-banana generate "optimized web image" --output image.jpg --quality 90 --model 3
+nano-banana generate "optimized web image" --output image.jpg --quality 90
 ```
 
 ### Get detailed information about model capabilities:
@@ -102,10 +116,10 @@ When no `--output` is specified, images are automatically organized in date-base
 ```
 output/
 ├── 2024-11-23/
-│   ├── generated_v2_1K_20241123_143052.png
-│   └── generated_v3_2K_20241123_145321.png
+│   ├── generated_lite_1K_20241123_143052.png
+│   └── generated_nb3_2K_20241123_145321.png
 ├── 2024-11-24/
-│   └── generated_v3_4K_20241124_092145.png
+│   └── generated_nb3_4K_20241124_092145.png
 └── generation_log.json
 ```
 
@@ -129,10 +143,12 @@ The tool automatically:
 All generations are tracked in `output/generation_log.json` with:
 - Timestamp
 - Prompt text
-- Output file path
-- Model and resolution used
+- Output file paths and actual pixel sizes
+- Model, resolution, aspect ratio and thinking level requested
 - Input/reference images (if any)
-- Cost breakdown (input, output, and total)
+- Token counts and cost breakdown (input, image, text and thinking, total)
+
+Costs are calculated from the token counts the API returns and the list prices in `nano_banana/cli.py`. Entries logged before December 2026 used a flat price per image and left out thinking.
 
 ### Image Metadata
 
@@ -153,39 +169,38 @@ You can view PNG metadata using image viewers or tools that read PNG metadata. J
 
 ## API Key
 
-Get your free API key from [Google AI Studio](https://aistudio.google.com/)
+Create an API key in [Google AI Studio](https://aistudio.google.com/). The image models have no free API tier, so the key's project needs billing turned on.
 
 ## Model Details
 
-> Model IDs updated to the GA (non-preview) releases as of 2026. The older
-> `-preview` IDs are deprecated.
+Prices are per image as of December 2026, before input and thinking tokens. See [Google's pricing page](https://aistudio.google.com/docs/pricing) for current prices.
 
-### Model Lite (default): `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite, released Jun 2026)
-- **Fastest and cheapest**: ~4 second generation time, ~2.7x faster than Model 3.1
-- **Resolution**: 1K only
-- **Capabilities**: text-to-image, image editing, multi-image composition, reliable prompt adherence, character consistency, legible in-image text
-- **Pricing**: $0.0336 per image (standard), $0.0168 per image (batch API)
-- **Use it for**: high-volume, near-real-time, or exploratory generation where speed and cost matter more than maximum quality
+| `--model` | Model | 0.5K | 1K | 2K | 4K | 8K |
+|---|---|---|---|---|---|---|
+| `nb3` (default) | Nano Banana 3, `gemini-nano-banana-3` | - | $0.0336 | $0.0504 | $0.113 | $0.3402 |
+| `nb2.1` | Nano Banana 2.1, `gemini-nano-banana-2.1` | - | $0.0336 | $0.0504 | $0.113 | - |
+| `lite` | Nano Banana 2 Lite, `gemini-3.1-flash-lite-image` | - | $0.0336 | - | - | - |
+| `pro` | Nano Banana Pro, `gemini-3-pro-image` | - | $0.134 | $0.134 | $0.24 | - |
+| `nb2` (deprecated) | Nano Banana 2, `gemini-3.1-flash-image` | $0.045 | $0.067 | $0.101 | $0.151 | - |
+| `nb1` (deprecated) | Nano Banana, `gemini-2.5-flash-image` | - | $0.039 | - | - | - |
 
-### Model 2: `gemini-2.5-flash-image`
-- **Type**: Autoregressive (not diffusion-based)
-- **Tokens per image**: 1,290
-- **Key advantage**: Exceptional prompt adherence and editing capabilities
-- **Pricing**: $0.039 per image
+- **Older names still work:** `--model 3` is `pro` (not Nano Banana 3), `3.1` is `nb2` and `2` is `nb1`.
+- **Deprecated models:** Google may shut down `nb1` from March 15, 2027. `nb2` has no shutdown date yet.
+- **Thinking:** `nb3` and `nb2.1` accept `minimal`, `medium` (default) and `high`. `lite` and `nb2` accept `minimal` (default) and `high`. It can't be set for `pro` or `nb1`.
+- **Watermark:** all images include an imperceptible SynthID watermark.
 
-### Model 3.1: `gemini-3.1-flash-image` (Nano Banana 2, released Feb 2026)
-- **New flash model**: improved quality and character consistency over Model 2
-- **Resolutions**: 0.5K / 1K / 2K / 4K
-- **Pricing**: $0.045 (0.5K), $0.067 (1K), $0.101 (2K), $0.151 (4K) per image
-- **Use it for**: a quality/cost balance between Model 2 and Model 3
+### What images really cost
 
-### Model 3: `gemini-3-pro-image` (Nano Banana Pro)
-- **Capabilities**: Higher resolutions (1K/2K/4K), legible text rendering, multi-reference images, strongest character consistency
-- **Use cases**: Infographics, menus, diagrams, charts, multi-character scenes, consistent character sets
-- **Pricing**: $0.134 per image (1K/2K) or $0.24 per image (4K)
-- **Security**: Includes imperceptible SynthID watermark
+Measured in December 2026 with three blog-style prompts at 1K (one prompt for Pro), from token counts and list prices:
+
+| Model | Average total per image | Average time |
+|---|---|---|
+| `lite` | $0.034 | 3 sec |
+| `nb3 --thinking minimal` | $0.038 | 6 sec |
+| `nb3` | $0.046 | 10 sec |
+| `pro` | $0.144 | 12 sec |
 
 ## Resources
 
 - [Google AI Studio](https://aistudio.google.com/)
-- [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
+- [Gemini API Documentation](https://aistudio.google.com/docs)
