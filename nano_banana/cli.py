@@ -44,6 +44,7 @@ class ImageModel:
     thinking: tuple = ()  # empty: thinking level can't be set
     transparent: bool = False
     fixed_size: bool = False  # True: the API takes no image_size
+    api_version: str | None = None  # None: the SDK's default
     warning: str | None = None
 
 
@@ -54,6 +55,7 @@ MODELS = {
         sizes=('1K', '2K', '4K', '8K'),
         thinking=('minimal', 'medium', 'high'),
         transparent=True,
+        api_version='v1beta',  # transparent backgrounds are rejected on v1
     ),
     'nb2.1': ImageModel(
         id='gemini-nano-banana-2.1', label='Nano Banana 2.1',
@@ -290,7 +292,10 @@ def generate(prompt, image, reference, output, model, resolution, aspect_ratio, 
         click.echo(f"Warning: {spec.warning}", err=True)
 
     try:
-        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, api_version=spec.api_version),
+        )
 
         # Prompt first, then reference images, then the image to edit
         contents = [prompt]
